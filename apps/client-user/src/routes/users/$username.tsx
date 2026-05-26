@@ -1,13 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute } from "@tanstack/react-router";
 import { FileText, Users, UserX } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { PostList } from "../../components/posts/PostList";
 import { LoadingSpinner } from "../../components/shared/LoadingSpinner";
 import { FollowButton } from "../../components/users/FollowButton";
 import { UserAvatar } from "../../components/users/UserAvatar";
 import { getCurrentUser } from "../../server/functions/auth";
-import { getFollowerCount, getFollowingCount } from "../../server/functions/follows";
 import { getUserPosts } from "../../server/functions/posts";
 import { getUser } from "../../server/functions/users";
 import {
@@ -163,39 +162,37 @@ const styles = stylex.create({
 	},
 });
 
+type ProfileUser = Awaited<ReturnType<typeof getUser>>;
+type ProfilePosts = Awaited<ReturnType<typeof getUserPosts>>;
+type CurrentUser = Awaited<ReturnType<typeof getCurrentUser>>;
+
 function UserProfilePage() {
 	const { username } = Route.useParams();
-	const [user, setUser] = useState<any>(null);
-	const [posts, setPosts] = useState<any[]>([]);
-	const [currentUser, setCurrentUser] = useState<any>(null);
-	const [followerCount, setFollowerCount] = useState(0);
-	const [followingCount, setFollowingCount] = useState(0);
+	const [user, setUser] = useState<ProfileUser | null>(null);
+	const [posts, setPosts] = useState<ProfilePosts>([]);
+	const [currentUser, setCurrentUser] = useState<CurrentUser>(null);
 	const [loading, setLoading] = useState(true);
 
-	useEffect(() => {
-		loadData();
-	}, [username]);
-
-	const loadData = async () => {
+	const loadData = useEffectEvent(async (nextUsername: string) => {
 		try {
-			const [profileUser, userPosts, currentU, followers, following] = await Promise.all([
-				getUser({ data: username }),
-				getUserPosts({ data: username }),
+			const [profileUser, userPosts, currentU] = await Promise.all([
+				getUser({ data: nextUsername }),
+				getUserPosts({ data: nextUsername }),
 				getCurrentUser(),
-				getFollowerCount({ data: username }),
-				getFollowingCount({ data: username }),
 			]);
 			setUser(profileUser);
 			setPosts(userPosts);
 			setCurrentUser(currentU);
-			setFollowerCount(followers);
-			setFollowingCount(following);
 		} catch (error) {
 			console.error("Failed to load profile:", error);
 		} finally {
 			setLoading(false);
 		}
-	};
+	});
+
+	useEffect(() => {
+		void loadData(username);
+	}, [username]);
 
 	if (loading) {
 		return (
@@ -234,7 +231,9 @@ function UserProfilePage() {
 						<div {...stylex.props(styles.avatarRing)}>
 							<UserAvatar avatarUrl={user.avatarUrl} username={user.username} size="lg" />
 						</div>
-						{!isOwnProfile && currentUser && <FollowButton username={username} />}
+						{!isOwnProfile && currentUser && (
+							<FollowButton username={username} initialFollowing={user.isFollowing} />
+						)}
 					</div>
 
 					{/* User Info */}
@@ -249,11 +248,11 @@ function UserProfilePage() {
 					<div {...stylex.props(styles.stats)}>
 						<div {...stylex.props(styles.statItem)}>
 							<Users size={16} {...stylex.props(styles.iconGray)} />
-							<span {...stylex.props(styles.statValue)}>{followingCount}</span>
+							<span {...stylex.props(styles.statValue)}>{user.followingCount}</span>
 							<span {...stylex.props(styles.statLabel)}>Following</span>
 						</div>
 						<div {...stylex.props(styles.statItem)}>
-							<span {...stylex.props(styles.statValue)}>{followerCount}</span>
+							<span {...stylex.props(styles.statValue)}>{user.followerCount}</span>
 							<span {...stylex.props(styles.statLabel)}>Followers</span>
 						</div>
 					</div>
@@ -268,7 +267,13 @@ function UserProfilePage() {
 				<h2 {...stylex.props(styles.postsTitle)}>Posts</h2>
 			</div>
 
-			<PostList posts={posts} currentUserId={currentUser?.id} onPostDelete={loadData} />
+			<PostList
+				posts={posts}
+				currentUserId={currentUser?.id}
+				onPostDelete={() => {
+					void loadData(username);
+				}}
+			/>
 		</div>
 	);
 }
