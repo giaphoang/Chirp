@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { generateId, hashPassword } from "../services/utils";
 import { db, schema } from "./index";
 
@@ -46,6 +47,15 @@ async function seed() {
 		},
 		{
 			id: generateId(),
+			email: "eve@test.com",
+			username: "eve",
+			displayName: "Eve Wilson",
+			password: "password123",
+			role: "user" as const,
+			bio: "Security researcher and bug hunter",
+		},
+		{
+			id: generateId(),
 			email: "admin@test.com",
 			username: "admin_old",
 			displayName: "Admin User Old",
@@ -56,7 +66,7 @@ async function seed() {
 		// Admin users for client-admin tests
 		{
 			id: generateId(),
-			email: "admin@chirp.test",
+			email: "admin@chirp.com",
 			username: "admin",
 			displayName: "Admin User",
 			password: "admin123",
@@ -92,11 +102,29 @@ async function seed() {
 		console.log(`Created user: ${user.username}`);
 	}
 
+	// Reconcile older seed data so the documented admin login keeps working.
+	await db
+		.update(users)
+		.set({
+			email: "admin@chirp.com",
+			updatedAt: new Date(),
+		})
+		.where(eq(users.username, "admin"));
+	console.log("Ensured canonical admin login email");
+
+	const existingPost = await db.select({ id: posts.id }).from(posts).limit(1).get();
+	if (existingPost) {
+		console.log("Sample content already exists, skipping posts/comments/likes/follows");
+		console.log("Database seeded successfully!");
+		return;
+	}
+
+	const alice = await requireSeedUser("alice");
+	const bob = await requireSeedUser("bob");
+	const charlie = await requireSeedUser("charlie");
+	const diana = await requireSeedUser("diana");
+
 	// Create posts with realistic content
-	const alice = testUsers[0];
-	const bob = testUsers[1];
-	const charlie = testUsers[2];
-	const diana = testUsers[3];
 
 	const post1Id = generateId();
 	const post2Id = generateId();
@@ -262,6 +290,14 @@ async function seed() {
 	console.log("Created sample follows");
 
 	console.log("Database seeded successfully!");
+}
+
+async function requireSeedUser(username: string) {
+	const user = await db.select().from(users).where(eq(users.username, username)).get();
+	if (!user) {
+		throw new Error(`Missing seeded user: ${username}`);
+	}
+	return user;
 }
 
 seed().catch(console.error);

@@ -94,6 +94,31 @@ describe("AuthService", () => {
 			).rejects.toThrow("Invalid email or password");
 		});
 
+		it("upgrades legacy password hashes after successful login", async () => {
+			const user = await createTestUser({
+				email: "legacy@example.com",
+				password: "password123",
+			});
+			const legacyHash = "f3ab6d7f779ddc29da66448ff3711af1df1289c9de16f5d76c918d9f3ef63b2e";
+
+			await db
+				.update(users)
+				.set({
+					passwordHash: legacyHash,
+				})
+				.where(eq(users.id, user.id));
+
+			await loginUser({
+				email: "legacy@example.com",
+				password: "password123",
+			});
+
+			const updatedUser = await db.select().from(users).where(eq(users.id, user.id)).get();
+
+			expect(updatedUser?.passwordHash).not.toBe(legacyHash);
+			expect(updatedUser?.passwordHash.startsWith("scrypt$")).toBe(true);
+		});
+
 		it("rejects banned user", async () => {
 			const user = await createTestUser({
 				email: "banned@example.com",

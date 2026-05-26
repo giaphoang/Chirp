@@ -234,7 +234,7 @@ const mockUsers = [
 		id: "5",
 		username: "admin",
 		displayName: "Admin User",
-		email: "admin@chirp.test",
+		email: "admin@chirp.com",
 		avatarUrl: null,
 		role: "admin" as const,
 		status: "active" as const,

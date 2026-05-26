@@ -5,7 +5,7 @@ import { expect, type Page } from "@playwright/test";
  */
 export const ADMIN_USERS = {
 	admin: {
-		email: "admin@chirp.test",
+		email: "admin@chirp.com",
 		password: "admin123",
 		username: "admin",
 		displayName: "Admin User",
