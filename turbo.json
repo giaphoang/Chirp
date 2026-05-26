@@ -1,39 +1,68 @@
 {
 	"$schema": "https://turbo.build/schema.json",
+	"globalDependencies": [
+		"package.json",
+		"pnpm-lock.yaml",
+		"pnpm-workspace.yaml",
+		"biome.json",
+		"turbo.json",
+		"tooling/typescript/*.json"
+	],
 	"tasks": {
 		"build": {
 			"dependsOn": ["^build"],
+			"inputs": [
+				"$TURBO_DEFAULT$",
+				"!tests/**",
+				"!src/**/*.test.*",
+				"!src/**/__tests__/**",
+				"!vitest.config.*",
+				"!playwright.config.*"
+			],
 			"outputs": ["dist/**", ".output/**", ".vinxi/**", ".tanstack/**", "generated/**"]
 		},
 		"dev": {
 			"cache": false,
-			"persistent": true
+			"persistent": true,
+			"interruptible": true
 		},
 		"lint": {
-			"dependsOn": ["^build"]
+			"inputs": ["$TURBO_DEFAULT$", "biome.json"]
 		},
 		"typecheck": {
-			"dependsOn": ["^build"]
+			"dependsOn": ["^typecheck"],
+			"inputs": ["$TURBO_DEFAULT$", "tsconfig.json"]
 		},
 		"test": {
-			"dependsOn": ["^build"],
+			"dependsOn": ["^typecheck"],
+			"inputs": ["$TURBO_DEFAULT$"],
 			"outputs": ["coverage/**"]
 		},
 		"test:unit": {
-			"dependsOn": ["^build"],
+			"dependsOn": ["^typecheck"],
+			"inputs": ["$TURBO_DEFAULT$"],
 			"outputs": ["coverage/**"]
 		},
 		"test:integration": {
+			"cache": false,
 			"dependsOn": ["^build"]
 		},
 		"test:e2e": {
+			"cache": false,
 			"dependsOn": ["build"]
 		},
 		"proto:generate": {
+			"inputs": ["protos/**/*.proto"],
 			"outputs": ["generated/**"]
 		},
-		"db:generate": {},
-		"db:migrate": {},
-		"db:seed": {}
+		"db:generate": {
+			"cache": false
+		},
+		"db:migrate": {
+			"cache": false
+		},
+		"db:seed": {
+			"cache": false
+		}
 	}
 }

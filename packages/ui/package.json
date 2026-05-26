@@ -13,7 +13,8 @@
 		"lint": "biome check .",
 		"lint:fix": "biome check --write .",
 		"typecheck": "tsc --noEmit",
-		"test": "vitest run"
+		"test": "pnpm run test:unit",
+		"test:unit": "vitest run"
 	},
 	"dependencies": {
 		"@stylexjs/stylex": "^0.17.5",

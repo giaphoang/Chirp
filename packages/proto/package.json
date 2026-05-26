@@ -11,6 +11,8 @@
 	},
 	"scripts": {
 		"proto:generate": "pnpm exec protoc --ts_out ./generated --proto_path ./protos ./protos/*.proto",
+		"lint": "biome check .",
+		"lint:fix": "biome check --write .",
 		"typecheck": "tsc --noEmit",
 		"build": "pnpm run proto:generate"
 	},

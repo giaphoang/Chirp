@@ -6,9 +6,12 @@
 	"scripts": {
 		"dev": "tsx watch src/index.ts",
 		"build": "tsc",
+		"lint": "biome check .",
+		"lint:fix": "biome check --write .",
 		"start": "tsx src/index.ts",
 		"typecheck": "tsc --noEmit",
-		"test": "vitest run",
+		"test": "pnpm run test:unit",
+		"test:unit": "vitest run",
 		"test:watch": "vitest",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "drizzle-kit migrate",

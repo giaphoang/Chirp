@@ -1,33 +1,46 @@
-name: Run tests
+name: PR CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pull-requests: read
-  issues: write
-  checks: write
+
+concurrency:
+  group: pr-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  run-unit-tests:
+  validate:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Check out Git repository
+      - name: Check out repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-        timeout-minutes: 6
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-      - name: Run sanity check tests
-        uses: speechify-recruiting/llm-test-action@main
-        id: llm-test-action
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
         with:
-          test-type: "llm-web-refactoring-test"
+          version: 9.15.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint changed files
+        run: pnpm exec biome check --changed --since=origin/${{ github.base_ref || 'main' }} --no-errors-on-unmatched
+
+      - name: Validate changed packages and dependents
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        timeout-minutes: 5
+          TURBO_BASE_REF: origin/${{ github.base_ref || 'main' }}
+        run: pnpm run ci:pr
