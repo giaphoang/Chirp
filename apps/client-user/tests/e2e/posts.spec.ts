@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loginAs, waitForHydration } from "./fixtures/test-helpers";
+import { loginAs, setupDialogHandler, waitForHydration } from "./fixtures/test-helpers";
 
 test.describe("Posts", () => {
 	test.beforeEach(async ({ page }) => {
@@ -64,8 +64,7 @@ test.describe("Posts", () => {
 	});
 
 	test("should delete own post", async ({ page }) => {
-		// Set up dialog handler before any actions
-		page.on("dialog", (dialog) => dialog.accept());
+		setupDialogHandler(page, "accept");
 
 		// Create a new post
 		const postContent = `Deletable post ${Date.now()}`;

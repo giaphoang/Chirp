@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loginAs, waitForHydration } from "./fixtures/test-helpers";
+import { loginAs, setupDialogHandler, waitForHydration } from "./fixtures/test-helpers";
 
 test.describe("Comments", () => {
 	test.beforeEach(async ({ page }) => {
@@ -53,7 +53,7 @@ test.describe("Comments", () => {
 		await expect(page.getByText(commentContent)).toBeVisible();
 
 		// Delete the comment - find the paragraph with our comment text, then find the delete button
-		page.on("dialog", (dialog) => dialog.accept());
+		setupDialogHandler(page, "accept");
 
 		// The comment content is in a <p> tag, find it and navigate to find the delete button
 		const commentParagraph = page.locator("p", { hasText: commentContent });

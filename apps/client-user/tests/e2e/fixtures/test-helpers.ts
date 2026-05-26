@@ -147,7 +147,8 @@ export function uniqueId(prefix = "test"): string {
  * Accept browser dialog (confirm/alert)
  */
 export function setupDialogHandler(page: Page, action: "accept" | "dismiss" = "accept"): void {
-	page.on("dialog", (dialog) => {
+	page.removeAllListeners("dialog");
+	page.once("dialog", (dialog) => {
 		if (action === "accept") {
 			dialog.accept();
 		} else {
