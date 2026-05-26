@@ -1,5 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
-import { fromProtoTimestamp, getGrpcClient, getGrpcSessionToken } from "../../lib/grpc.server";
+import {
+	executeUnaryCall,
+	fromProtoTimestamp,
+	getGrpcClient,
+	getGrpcSessionToken,
+} from "../../lib/grpc.server";
 import { clearSessionData, getSessionData, setSessionData } from "../../lib/session.server";
 
 export const registerUser = createServerFn({ method: "POST" })
@@ -9,12 +14,14 @@ export const registerUser = createServerFn({ method: "POST" })
 	.handler(async ({ data }) => {
 		const client = getGrpcClient();
 
-		const { response } = await client.auth.register({
+		const { response } = await executeUnaryCall(
+			client.auth.register({
 			email: data.email,
 			username: data.username,
 			displayName: data.displayName,
 			password: data.password,
-		});
+			}),
+		);
 
 		if (!response.success) {
 			throw new Error(response.error || "Registration failed");
@@ -35,19 +42,23 @@ export const loginUser = createServerFn({ method: "POST" })
 	.handler(async ({ data }) => {
 		const client = getGrpcClient();
 
-		const { response } = await client.auth.login({
+		const { response } = await executeUnaryCall(
+			client.auth.login({
 			email: data.email,
 			password: data.password,
-		});
+			}),
+		);
 
 		if (!response.success) {
 			throw new Error(response.error || "Login failed");
 		}
 
 		// We need to get the username for the session - validate the returned token
-		const { response: validateResponse } = await client.auth.validateSession({
-			sessionToken: response.sessionToken,
-		});
+		const { response: validateResponse } = await executeUnaryCall(
+			client.auth.validateSession({
+				sessionToken: response.sessionToken,
+			}),
+		);
 
 		if (!validateResponse.valid) {
 			throw new Error("Failed to validate session");
@@ -85,7 +96,7 @@ export const getCurrentUser = createServerFn().handler(async () => {
 
 	try {
 		const client = getGrpcClient();
-		const { response } = await client.auth.getCurrentUser({ sessionToken });
+		const { response } = await executeUnaryCall(client.auth.getCurrentUser({ sessionToken }));
 
 		return {
 			id: response.id,

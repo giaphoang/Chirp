@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getGrpcClient, requireGrpcSessionToken } from "../../lib/grpc.server";
+import { executeUnaryCall, getGrpcClient, requireGrpcSessionToken } from "../../lib/grpc.server";
 
 export const togglePostLike = createServerFn({ method: "POST" })
 	.inputValidator((d: string) => d)
@@ -7,10 +7,12 @@ export const togglePostLike = createServerFn({ method: "POST" })
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.likes.togglePostLike({
+		const { response } = await executeUnaryCall(
+			client.likes.togglePostLike({
 			sessionToken,
 			postId,
-		});
+			}),
+		);
 
 		if (!response.success) {
 			throw new Error(response.error || "Failed to toggle like");
@@ -25,10 +27,12 @@ export const toggleCommentLike = createServerFn({ method: "POST" })
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.likes.toggleCommentLike({
+		const { response } = await executeUnaryCall(
+			client.likes.toggleCommentLike({
 			sessionToken,
 			commentId,
-		});
+			}),
+		);
 
 		if (!response.success) {
 			throw new Error(response.error || "Failed to toggle like");
@@ -43,10 +47,12 @@ export const getPostLikeStatus = createServerFn()
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.likes.getPostLikeStatus({
+		const { response } = await executeUnaryCall(
+			client.likes.getPostLikeStatus({
 			sessionToken,
 			postId,
-		});
+			}),
+		);
 
 		return { liked: response.liked };
 	});
@@ -57,10 +63,12 @@ export const getCommentLikeStatus = createServerFn()
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.likes.getCommentLikeStatus({
+		const { response } = await executeUnaryCall(
+			client.likes.getCommentLikeStatus({
 			sessionToken,
 			commentId,
-		});
+			}),
+		);
 
 		return { liked: response.liked };
 	});

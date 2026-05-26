@@ -1,5 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
-import { fromProtoTimestamp, getGrpcClient, requireGrpcSessionToken } from "../../lib/grpc.server";
+import {
+	executeUnaryCall,
+	fromProtoTimestamp,
+	getGrpcClient,
+	requireGrpcSessionToken,
+} from "../../lib/grpc.server";
 
 export const getNotifications = createServerFn()
 	.inputValidator((d: { limit?: number; offset?: number }) => d)
@@ -7,11 +12,13 @@ export const getNotifications = createServerFn()
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.notifications.getNotifications({
+		const { response } = await executeUnaryCall(
+			client.notifications.getNotifications({
 			sessionToken,
 			limit: data.limit || 20,
 			offset: data.offset || 0,
-		});
+			}),
+		);
 
 		return response.notifications.map((n) => ({
 			id: n.id,
@@ -30,9 +37,9 @@ export const getUnreadCount = createServerFn().handler(async () => {
 	const sessionToken = await requireGrpcSessionToken();
 	const client = getGrpcClient();
 
-	const { response } = await client.notifications.getUnreadCount({
+	const { response } = await executeUnaryCall(client.notifications.getUnreadCount({
 		sessionToken,
-	});
+	}));
 
 	return response.count;
 });
@@ -43,10 +50,12 @@ export const markAsRead = createServerFn({ method: "POST" })
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.notifications.markAsRead({
+		const { response } = await executeUnaryCall(
+			client.notifications.markAsRead({
 			sessionToken,
 			notificationId,
-		});
+			}),
+		);
 
 		if (!response.success) {
 			throw new Error(response.error || "Failed to mark notification as read");
@@ -59,9 +68,9 @@ export const markAllAsRead = createServerFn({ method: "POST" }).handler(async ()
 	const sessionToken = await requireGrpcSessionToken();
 	const client = getGrpcClient();
 
-	const { response } = await client.notifications.markAllAsRead({
+	const { response } = await executeUnaryCall(client.notifications.markAllAsRead({
 		sessionToken,
-	});
+	}));
 
 	if (!response.success) {
 		throw new Error(response.error || "Failed to mark all notifications as read");
@@ -76,10 +85,12 @@ export const deleteNotification = createServerFn({ method: "POST" })
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.notifications.deleteNotification({
+		const { response } = await executeUnaryCall(
+			client.notifications.deleteNotification({
 			sessionToken,
 			notificationId,
-		});
+			}),
+		);
 
 		if (!response.success) {
 			throw new Error(response.error || "Failed to delete notification");

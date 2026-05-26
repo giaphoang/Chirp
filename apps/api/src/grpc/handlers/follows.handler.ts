@@ -1,4 +1,5 @@
 import type { IFollowsService } from "@chirp/proto";
+import { withErrorEnvelope } from "../errors";
 import { validateSessionToken } from "../../middleware/auth";
 import {
 	getFollowerCount,
@@ -9,7 +10,8 @@ import {
 
 export const followsHandler: IFollowsService = {
 	async toggleFollow(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			const result = await toggleFollow(request.username, auth.userId);
 
@@ -17,41 +19,29 @@ export const followsHandler: IFollowsService = {
 				success: true,
 				following: result.following,
 			};
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
 				following: false,
-				error: error instanceof Error ? error.message : "Failed to toggle follow",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async getFollowStatus(request) {
-		try {
-			const auth = validateSessionToken(request.sessionToken);
-			const result = await getFollowStatus(request.username, auth.userId);
+		const auth = validateSessionToken(request.sessionToken);
+		const result = await getFollowStatus(request.username, auth.userId);
 
-			return { following: result.following };
-		} catch {
-			return { following: false };
-		}
+		return { following: result.following };
 	},
 
 	async getFollowerCount(request) {
-		try {
-			const result = await getFollowerCount(request.username);
-			return { count: result.count };
-		} catch {
-			return { count: 0 };
-		}
+		const result = await getFollowerCount(request.username);
+		return { count: result.count };
 	},
 
 	async getFollowingCount(request) {
-		try {
-			const result = await getFollowingCount(request.username);
-			return { count: result.count };
-		} catch {
-			return { count: 0 };
-		}
+		const result = await getFollowingCount(request.username);
+		return { count: result.count };
 	},
 };

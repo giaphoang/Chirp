@@ -1,5 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
-import { fromProtoTimestamp, getGrpcClient, requireGrpcSessionToken } from "../../lib/grpc.server";
+import {
+	executeUnaryCall,
+	fromProtoTimestamp,
+	getGrpcClient,
+	requireGrpcSessionToken,
+} from "../../lib/grpc.server";
 
 export const toggleBookmark = createServerFn({ method: "POST" })
 	.inputValidator((d: string) => d)
@@ -7,10 +12,12 @@ export const toggleBookmark = createServerFn({ method: "POST" })
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.bookmarks.toggleBookmark({
+		const { response } = await executeUnaryCall(
+			client.bookmarks.toggleBookmark({
 			sessionToken,
 			postId,
-		});
+			}),
+		);
 
 		if (!response.success) {
 			throw new Error(response.error || "Failed to toggle bookmark");
@@ -25,10 +32,12 @@ export const getBookmarkStatus = createServerFn()
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.bookmarks.getBookmarkStatus({
+		const { response } = await executeUnaryCall(
+			client.bookmarks.getBookmarkStatus({
 			sessionToken,
 			postId,
-		});
+			}),
+		);
 
 		return { bookmarked: response.bookmarked };
 	});
@@ -39,11 +48,13 @@ export const getBookmarkedPosts = createServerFn()
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.bookmarks.getBookmarkedPosts({
+		const { response } = await executeUnaryCall(
+			client.bookmarks.getBookmarkedPosts({
 			sessionToken,
 			limit: data.limit || 20,
 			offset: data.offset || 0,
-		});
+			}),
+		);
 
 		return response.posts.map((post) => ({
 			id: post.id,

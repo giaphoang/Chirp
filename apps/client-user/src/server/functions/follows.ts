@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getGrpcClient, requireGrpcSessionToken } from "../../lib/grpc.server";
+import { executeUnaryCall, getGrpcClient, requireGrpcSessionToken } from "../../lib/grpc.server";
 
 export const toggleFollow = createServerFn({ method: "POST" })
 	.inputValidator((d: string) => d)
@@ -7,10 +7,12 @@ export const toggleFollow = createServerFn({ method: "POST" })
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.follows.toggleFollow({
+		const { response } = await executeUnaryCall(
+			client.follows.toggleFollow({
 			sessionToken,
 			username,
-		});
+			}),
+		);
 
 		if (!response.success) {
 			throw new Error(response.error || "Failed to toggle follow");
@@ -25,10 +27,12 @@ export const getFollowStatus = createServerFn()
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.follows.getFollowStatus({
+		const { response } = await executeUnaryCall(
+			client.follows.getFollowStatus({
 			sessionToken,
 			username,
-		});
+			}),
+		);
 
 		return { following: response.following };
 	});
@@ -38,9 +42,11 @@ export const getFollowerCount = createServerFn()
 	.handler(async ({ data: username }) => {
 		const client = getGrpcClient();
 
-		const { response } = await client.follows.getFollowerCount({
+		const { response } = await executeUnaryCall(
+			client.follows.getFollowerCount({
 			username,
-		});
+			}),
+		);
 
 		return response.count;
 	});
@@ -50,9 +56,11 @@ export const getFollowingCount = createServerFn()
 	.handler(async ({ data: username }) => {
 		const client = getGrpcClient();
 
-		const { response } = await client.follows.getFollowingCount({
+		const { response } = await executeUnaryCall(
+			client.follows.getFollowingCount({
 			username,
-		});
+			}),
+		);
 
 		return response.count;
 	});

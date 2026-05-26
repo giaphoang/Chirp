@@ -1,11 +1,13 @@
 import type { IAuthService } from "@chirp/proto";
+import { withErrorEnvelope } from "../errors";
 import { validateSessionToken } from "../../middleware/auth";
 import { getCurrentUser, loginUser, registerUser } from "../../services/auth.service";
 import { toProtoTimestamp } from "../../services/utils";
 
 export const authHandler: IAuthService = {
 	async register(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const result = await registerUser({
 				email: request.email,
 				username: request.username,
@@ -18,18 +20,19 @@ export const authHandler: IAuthService = {
 				userId: result.userId,
 				sessionToken: result.sessionToken,
 			};
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
 				userId: "",
 				sessionToken: "",
-				error: error instanceof Error ? error.message : "Registration failed",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async login(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const result = await loginUser({
 				email: request.email,
 				password: request.password,
@@ -40,14 +43,14 @@ export const authHandler: IAuthService = {
 				userId: result.userId,
 				sessionToken: result.sessionToken,
 			};
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
 				userId: "",
 				sessionToken: "",
-				error: error instanceof Error ? error.message : "Login failed",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async logout(_request) {
@@ -56,23 +59,19 @@ export const authHandler: IAuthService = {
 	},
 
 	async getCurrentUser(request) {
-		try {
-			const auth = validateSessionToken(request.sessionToken);
-			const user = await getCurrentUser(auth.userId);
+		const auth = validateSessionToken(request.sessionToken);
+		const user = await getCurrentUser(auth.userId);
 
-			return {
-				id: user.id,
-				email: user.email,
-				username: user.username,
-				displayName: user.displayName,
-				avatarUrl: user.avatarUrl || undefined,
-				bio: user.bio || undefined,
-				role: user.role,
-				createdAt: toProtoTimestamp(user.createdAt),
-			};
-		} catch (error) {
-			throw new Error(error instanceof Error ? error.message : "Failed to get user");
-		}
+		return {
+			id: user.id,
+			email: user.email,
+			username: user.username,
+			displayName: user.displayName,
+			avatarUrl: user.avatarUrl || undefined,
+			bio: user.bio || undefined,
+			role: user.role,
+			createdAt: toProtoTimestamp(user.createdAt),
+		};
 	},
 
 	async validateSession(request) {

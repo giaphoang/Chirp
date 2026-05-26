@@ -1,7 +1,10 @@
-import { randomBytes, scrypt as scryptCallback, timingSafeEqual, createHash } from "crypto";
-import { promisify } from "util";
-
-const scrypt = promisify(scryptCallback);
+import {
+	createHash,
+	randomBytes,
+	scrypt as scryptCallback,
+	timingSafeEqual,
+	type ScryptOptions,
+} from "crypto";
 
 const LEGACY_PASSWORD_SALT = "salt";
 const PASSWORD_HASH_PREFIX = "scrypt";
@@ -10,6 +13,23 @@ const SCRYPT_SALT_BYTES = 16;
 const SCRYPT_N = 16384;
 const SCRYPT_R = 8;
 const SCRYPT_P = 1;
+
+function scryptAsync(
+	password: string,
+	salt: string,
+	keylen: number,
+	options: ScryptOptions,
+): Promise<Buffer> {
+	return new Promise((resolve, reject) => {
+		scryptCallback(password, salt, keylen, options, (error, derivedKey) => {
+			if (error) {
+				reject(error);
+				return;
+			}
+			resolve(derivedKey);
+		});
+	});
+}
 
 /**
  * Generate a simple ID
@@ -20,11 +40,11 @@ export function generateId(): string {
 
 export async function hashPassword(password: string): Promise<string> {
 	const salt = randomBytes(SCRYPT_SALT_BYTES).toString("hex");
-	const derivedKey = (await scrypt(password, salt, SCRYPT_KEYLEN, {
+	const derivedKey = await scryptAsync(password, salt, SCRYPT_KEYLEN, {
 		N: SCRYPT_N,
 		r: SCRYPT_R,
 		p: SCRYPT_P,
-	})) as Buffer;
+	});
 
 	return [
 		PASSWORD_HASH_PREFIX,
@@ -55,11 +75,11 @@ export async function verifyPassword(password: string, hashedPassword: string): 
 		return false;
 	}
 
-	const derivedKey = (await scrypt(password, salt, expectedHex.length / 2, {
+	const derivedKey = await scryptAsync(password, salt, expectedHex.length / 2, {
 		N,
 		r,
 		p,
-	})) as Buffer;
+	});
 
 	return timingSafeCompare(derivedKey.toString("hex"), expectedHex);
 }

@@ -1,4 +1,5 @@
 import type { CommentResponse, ICommentsService } from "@chirp/proto";
+import { withErrorEnvelope } from "../errors";
 import { validateSessionToken } from "../../middleware/auth";
 import { createComment, deleteComment, getPostComments } from "../../services/comments.service";
 import { toProtoTimestamp } from "../../services/utils";
@@ -25,7 +26,8 @@ function toCommentResponse(comment: any): CommentResponse {
 
 export const commentsHandler: ICommentsService = {
 	async createComment(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			const result = await createComment({
 				postId: request.postId,
@@ -38,13 +40,13 @@ export const commentsHandler: ICommentsService = {
 				success: true,
 				commentId: result.commentId,
 			};
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
 				commentId: "",
-				error: error instanceof Error ? error.message : "Failed to create comment",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async getPostComments(request) {
@@ -66,16 +68,17 @@ export const commentsHandler: ICommentsService = {
 	},
 
 	async deleteComment(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			await deleteComment(request.commentId, auth.userId);
 
 			return { success: true };
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
-				error: error instanceof Error ? error.message : "Failed to delete comment",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 };

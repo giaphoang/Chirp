@@ -1,6 +1,7 @@
 import type { PostResponse } from "@chirp/proto";
 import { createServerFn } from "@tanstack/react-start";
 import {
+	executeUnaryCall,
 	fromProtoTimestamp,
 	getGrpcClient,
 	getGrpcSessionToken,
@@ -33,10 +34,12 @@ export const createPost = createServerFn({ method: "POST" })
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.posts.createPost({
+		const { response } = await executeUnaryCall(
+			client.posts.createPost({
 			sessionToken,
 			content: data.content,
-		});
+			}),
+		);
 
 		if (!response.success) {
 			throw new Error(response.error || "Failed to create post");
@@ -51,10 +54,12 @@ export const getPost = createServerFn()
 		const sessionToken = await getGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.posts.getPost({
+		const { response } = await executeUnaryCall(
+			client.posts.getPost({
 			sessionToken: sessionToken || "",
 			postId,
-		});
+			}),
+		);
 
 		return mapPostResponse(response);
 	});
@@ -65,11 +70,13 @@ export const updatePost = createServerFn({ method: "POST" })
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.posts.updatePost({
+		const { response } = await executeUnaryCall(
+			client.posts.updatePost({
 			sessionToken,
 			postId: data.postId,
 			content: data.content,
-		});
+			}),
+		);
 
 		if (!response.success) {
 			throw new Error(response.error || "Failed to update post");
@@ -84,10 +91,12 @@ export const deletePost = createServerFn({ method: "POST" })
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.posts.deletePost({
+		const { response } = await executeUnaryCall(
+			client.posts.deletePost({
 			sessionToken,
 			postId,
-		});
+			}),
+		);
 
 		if (!response.success) {
 			throw new Error(response.error || "Failed to delete post");
@@ -102,13 +111,15 @@ export const getPosts = createServerFn()
 		const sessionToken = await getGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.posts.getPosts({
+		const { response } = await executeUnaryCall(
+			client.posts.getPosts({
 			sessionToken: sessionToken || "",
 			pagination: {
 				limit: options?.limit || 20,
 				offset: options?.offset || 0,
 			},
-		});
+			}),
+		);
 
 		return response.posts.map(mapPostResponse);
 	});
@@ -119,10 +130,12 @@ export const getUserPosts = createServerFn()
 		const sessionToken = await getGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.posts.getUserPosts({
+		const { response } = await executeUnaryCall(
+			client.posts.getUserPosts({
 			sessionToken: sessionToken || "",
 			username,
-		});
+			}),
+		);
 
 		return response.posts.map(mapPostResponse);
 	});

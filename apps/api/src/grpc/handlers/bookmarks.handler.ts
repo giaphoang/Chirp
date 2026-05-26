@@ -1,4 +1,5 @@
 import type { IBookmarksService } from "@chirp/proto";
+import { withErrorEnvelope } from "../errors";
 import { validateSessionToken } from "../../middleware/auth";
 import {
 	getBookmarkedPosts,
@@ -9,7 +10,8 @@ import { toProtoTimestamp } from "../../services/utils";
 
 export const bookmarksHandler: IBookmarksService = {
 	async toggleBookmark(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			const result = await toggleBookmark(request.postId, auth.userId);
 
@@ -17,57 +19,49 @@ export const bookmarksHandler: IBookmarksService = {
 				success: true,
 				bookmarked: result.bookmarked,
 			};
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
 				bookmarked: false,
-				error: error instanceof Error ? error.message : "Failed to toggle bookmark",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async getBookmarkStatus(request) {
-		try {
-			const auth = validateSessionToken(request.sessionToken);
-			const result = await getBookmarkStatus(request.postId, auth.userId);
+		const auth = validateSessionToken(request.sessionToken);
+		const result = await getBookmarkStatus(request.postId, auth.userId);
 
-			return { bookmarked: result.bookmarked };
-		} catch {
-			return { bookmarked: false };
-		}
+		return { bookmarked: result.bookmarked };
 	},
 
 	async getBookmarkedPosts(request) {
-		try {
-			const auth = validateSessionToken(request.sessionToken);
-			const posts = await getBookmarkedPosts(
-				auth.userId,
-				auth.userId,
-				request.limit || 20,
-				request.offset || 0,
-			);
+		const auth = validateSessionToken(request.sessionToken);
+		const posts = await getBookmarkedPosts(
+			auth.userId,
+			auth.userId,
+			request.limit || 20,
+			request.offset || 0,
+		);
 
-			return {
-				posts: posts.map((post) => ({
-					id: post.id,
-					content: post.content,
-					createdAt: toProtoTimestamp(post.createdAt),
-					updatedAt: toProtoTimestamp(post.updatedAt),
-					author: post.author
-						? {
-								id: post.author.id,
-								username: post.author.username,
-								displayName: post.author.displayName,
-								avatarUrl: post.author.avatarUrl || undefined,
-							}
-						: undefined,
-					likeCount: post.likeCount,
-					commentCount: post.commentCount,
-					isLiked: post.isLiked,
-				})),
-			};
-		} catch {
-			return { posts: [] };
-		}
+		return {
+			posts: posts.map((post) => ({
+				id: post.id,
+				content: post.content,
+				createdAt: toProtoTimestamp(post.createdAt),
+				updatedAt: toProtoTimestamp(post.updatedAt),
+				author: post.author
+					? {
+							id: post.author.id,
+							username: post.author.username,
+							displayName: post.author.displayName,
+							avatarUrl: post.author.avatarUrl || undefined,
+						}
+					: undefined,
+				likeCount: post.likeCount,
+				commentCount: post.commentCount,
+				isLiked: post.isLiked,
+			})),
+		};
 	},
 };

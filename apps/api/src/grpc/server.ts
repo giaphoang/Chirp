@@ -24,31 +24,40 @@ import { notificationsHandler } from "./handlers/notifications.handler";
 import { postsHandler } from "./handlers/posts.handler";
 import { searchHandler } from "./handlers/search.handler";
 import { usersHandler } from "./handlers/users.handler";
+import { logger } from "../observability/logger";
+import { wrapGrpcService } from "./service-wrapper";
 
 export function startGrpcServer(port: number): Promise<Server> {
 	const server = new Server();
 
 	// Register all service handlers
-	server.addService(...adaptService(AuthService, authHandler));
-	server.addService(...adaptService(PostsService, postsHandler));
-	server.addService(...adaptService(CommentsService, commentsHandler));
-	server.addService(...adaptService(LikesService, likesHandler));
-	server.addService(...adaptService(FollowsService, followsHandler));
-	server.addService(...adaptService(FeedService, feedHandler));
-	server.addService(...adaptService(SearchService, searchHandler));
-	server.addService(...adaptService(UsersService, usersHandler));
-	server.addService(...adaptService(AdminService, adminHandler));
-	server.addService(...adaptService(NotificationsService, notificationsHandler));
-	server.addService(...adaptService(BookmarksService, bookmarksHandler));
+	server.addService(...adaptService(AuthService, wrapGrpcService(AuthService, authHandler)));
+	server.addService(...adaptService(PostsService, wrapGrpcService(PostsService, postsHandler)));
+	server.addService(...adaptService(CommentsService, wrapGrpcService(CommentsService, commentsHandler)));
+	server.addService(...adaptService(LikesService, wrapGrpcService(LikesService, likesHandler)));
+	server.addService(...adaptService(FollowsService, wrapGrpcService(FollowsService, followsHandler)));
+	server.addService(...adaptService(FeedService, wrapGrpcService(FeedService, feedHandler)));
+	server.addService(...adaptService(SearchService, wrapGrpcService(SearchService, searchHandler)));
+	server.addService(...adaptService(UsersService, wrapGrpcService(UsersService, usersHandler)));
+	server.addService(...adaptService(AdminService, wrapGrpcService(AdminService, adminHandler)));
+	server.addService(
+		...adaptService(
+			NotificationsService,
+			wrapGrpcService(NotificationsService, notificationsHandler),
+		),
+	);
+	server.addService(
+		...adaptService(BookmarksService, wrapGrpcService(BookmarksService, bookmarksHandler)),
+	);
 
 	return new Promise((resolve, reject) => {
 		server.bindAsync(`0.0.0.0:${port}`, ServerCredentials.createInsecure(), (error, boundPort) => {
 			if (error) {
-				console.error("Failed to bind gRPC server:", error);
+				logger.error("grpc.server.bind_failed", { error, port });
 				reject(error);
 				return;
 			}
-			console.log(`   gRPC server bound to port ${boundPort}`);
+			logger.info("grpc.server.bound", { port: boundPort });
 			resolve(server);
 		});
 	});

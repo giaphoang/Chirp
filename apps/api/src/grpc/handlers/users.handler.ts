@@ -1,4 +1,5 @@
 import type { IUsersService } from "@chirp/proto";
+import { withErrorEnvelope } from "../errors";
 import { validateSessionToken } from "../../middleware/auth";
 import { getUser, updateProfile } from "../../services/users.service";
 import { toProtoTimestamp } from "../../services/utils";
@@ -34,7 +35,8 @@ export const usersHandler: IUsersService = {
 	},
 
 	async updateProfile(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			await updateProfile({
 				userId: auth.userId,
@@ -44,11 +46,11 @@ export const usersHandler: IUsersService = {
 			});
 
 			return { success: true };
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
-				error: error instanceof Error ? error.message : "Failed to update profile",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 };

@@ -1,6 +1,11 @@
 import type { PostResponse, UserSearchResult } from "@chirp/proto";
 import { createServerFn } from "@tanstack/react-start";
-import { fromProtoTimestamp, getGrpcClient, getGrpcSessionToken } from "../../lib/grpc.server";
+import {
+	executeUnaryCall,
+	fromProtoTimestamp,
+	getGrpcClient,
+	getGrpcSessionToken,
+} from "../../lib/grpc.server";
 
 function mapPostResponse(post: PostResponse) {
 	return {
@@ -42,10 +47,12 @@ export const searchPosts = createServerFn()
 		const sessionToken = await getGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.search.searchPosts({
+		const { response } = await executeUnaryCall(
+			client.search.searchPosts({
 			sessionToken: sessionToken || "",
 			query,
-		});
+			}),
+		);
 
 		return response.posts.map(mapPostResponse);
 	});
@@ -59,9 +66,11 @@ export const searchUsers = createServerFn()
 
 		const client = getGrpcClient();
 
-		const { response } = await client.search.searchUsers({
+		const { response } = await executeUnaryCall(
+			client.search.searchUsers({
 			query,
-		});
+			}),
+		);
 
 		return response.users.map(mapUserSearchResult);
 	});

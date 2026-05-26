@@ -1,6 +1,7 @@
 import type { CommentResponse } from "@chirp/proto";
 import { createServerFn } from "@tanstack/react-start";
 import {
+	executeUnaryCall,
 	fromProtoTimestamp,
 	getGrpcClient,
 	getGrpcSessionToken,
@@ -49,12 +50,14 @@ export const createComment = createServerFn({ method: "POST" })
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.comments.createComment({
+		const { response } = await executeUnaryCall(
+			client.comments.createComment({
 			sessionToken,
 			postId: data.postId,
 			content: data.content,
 			parentId: data.parentId,
-		});
+			}),
+		);
 
 		if (!response.success) {
 			throw new Error(response.error || "Failed to create comment");
@@ -69,10 +72,12 @@ export const getPostComments = createServerFn()
 		const sessionToken = await getGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.comments.getPostComments({
+		const { response } = await executeUnaryCall(
+			client.comments.getPostComments({
 			sessionToken: sessionToken || "",
 			postId,
-		});
+			}),
+		);
 
 		return response.comments.map(mapCommentResponse);
 	});
@@ -83,10 +88,12 @@ export const deleteComment = createServerFn({ method: "POST" })
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.comments.deleteComment({
+		const { response } = await executeUnaryCall(
+			client.comments.deleteComment({
 			sessionToken,
 			commentId,
-		});
+			}),
+		);
 
 		if (!response.success) {
 			throw new Error(response.error || "Failed to delete comment");

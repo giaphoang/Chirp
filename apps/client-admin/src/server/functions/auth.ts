@@ -1,5 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
-import { fromProtoTimestamp, getAdminGrpcSessionToken, getGrpcClient } from "../../lib/grpc.server";
+import {
+	executeUnaryCall,
+	fromProtoTimestamp,
+	getAdminGrpcSessionToken,
+	getGrpcClient,
+} from "../../lib/grpc.server";
 import {
 	clearAdminSessionData,
 	getAdminSessionData,
@@ -12,19 +17,23 @@ export const loginAdmin = createServerFn({ method: "POST" })
 		const client = getGrpcClient();
 
 		// First, attempt to login
-		const { response: loginResponse } = await client.auth.login({
-			email: data.email,
-			password: data.password,
-		});
+		const { response: loginResponse } = await executeUnaryCall(
+			client.auth.login({
+				email: data.email,
+				password: data.password,
+			}),
+		);
 
 		if (!loginResponse.success) {
 			throw new Error(loginResponse.error || "Login failed");
 		}
 
 		// Validate the session to get user details including role
-		const { response: validateResponse } = await client.auth.validateSession({
-			sessionToken: loginResponse.sessionToken,
-		});
+		const { response: validateResponse } = await executeUnaryCall(
+			client.auth.validateSession({
+				sessionToken: loginResponse.sessionToken,
+			}),
+		);
 
 		if (!validateResponse.valid) {
 			throw new Error("Failed to validate session");
@@ -71,7 +80,7 @@ export const getCurrentAdmin = createServerFn().handler(async () => {
 
 	try {
 		const client = getGrpcClient();
-		const { response } = await client.auth.getCurrentUser({ sessionToken });
+		const { response } = await executeUnaryCall(client.auth.getCurrentUser({ sessionToken }));
 
 		// Double-check role from the server
 		if (response.role !== "admin" && response.role !== "moderator") {

@@ -1,4 +1,5 @@
 import type { INotificationsService } from "@chirp/proto";
+import { withErrorEnvelope } from "../errors";
 import { validateSessionToken } from "../../middleware/auth";
 import {
 	deleteNotification,
@@ -11,85 +12,80 @@ import { toProtoTimestamp } from "../../services/utils";
 
 export const notificationsHandler: INotificationsService = {
 	async getNotifications(request) {
-		try {
-			const auth = validateSessionToken(request.sessionToken);
-			const notifications = await getUserNotifications(
-				auth.userId,
-				request.limit || 20,
-				request.offset || 0,
-			);
+		const auth = validateSessionToken(request.sessionToken);
+		const notifications = await getUserNotifications(
+			auth.userId,
+			request.limit || 20,
+			request.offset || 0,
+		);
 
-			return {
-				notifications: notifications.map((n) => ({
-					id: n.id,
-					type: n.type,
-					read: n.read,
-					actor: n.actor
-						? {
-								id: n.actor.id,
-								username: n.actor.username,
-								displayName: n.actor.displayName,
-								avatarUrl: n.actor.avatarUrl || undefined,
-							}
-						: undefined,
-					postId: n.postId || undefined,
-					commentId: n.commentId || undefined,
-					postContent: n.postContent || undefined,
-					commentContent: n.commentContent || undefined,
-					createdAt: toProtoTimestamp(n.createdAt),
-				})),
-			};
-		} catch {
-			return { notifications: [] };
-		}
+		return {
+			notifications: notifications.map((n) => ({
+				id: n.id,
+				type: n.type,
+				read: n.read,
+				actor: n.actor
+					? {
+							id: n.actor.id,
+							username: n.actor.username,
+							displayName: n.actor.displayName,
+							avatarUrl: n.actor.avatarUrl || undefined,
+						}
+					: undefined,
+				postId: n.postId || undefined,
+				commentId: n.commentId || undefined,
+				postContent: n.postContent || undefined,
+				commentContent: n.commentContent || undefined,
+				createdAt: toProtoTimestamp(n.createdAt),
+			})),
+		};
 	},
 
 	async getUnreadCount(request) {
-		try {
-			const auth = validateSessionToken(request.sessionToken);
-			const result = await getUnreadCount(auth.userId);
-			return { count: result.count };
-		} catch {
-			return { count: 0 };
-		}
+		const auth = validateSessionToken(request.sessionToken);
+		const result = await getUnreadCount(auth.userId);
+		return { count: result.count };
 	},
 
 	async markAsRead(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			await markAsRead(request.notificationId, auth.userId);
 			return { success: true };
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
-				error: error instanceof Error ? error.message : "Failed to mark as read",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async markAllAsRead(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			await markAllAsRead(auth.userId);
 			return { success: true };
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
-				error: error instanceof Error ? error.message : "Failed to mark all as read",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async deleteNotification(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			await deleteNotification(request.notificationId, auth.userId);
 			return { success: true };
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
-				error: error instanceof Error ? error.message : "Failed to delete notification",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 };

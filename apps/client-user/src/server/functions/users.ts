@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import {
+	executeUnaryCall,
 	fromProtoTimestamp,
 	getGrpcClient,
 	getGrpcSessionToken,
@@ -12,10 +13,12 @@ export const getUser = createServerFn()
 		const sessionToken = await getGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.users.getUser({
+		const { response } = await executeUnaryCall(
+			client.users.getUser({
 			sessionToken: sessionToken || "",
 			username,
-		});
+			}),
+		);
 
 		return {
 			id: response.id,
@@ -39,12 +42,14 @@ export const updateProfile = createServerFn({ method: "POST" })
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.users.updateProfile({
+		const { response } = await executeUnaryCall(
+			client.users.updateProfile({
 			sessionToken,
 			displayName: data.displayName,
 			bio: data.bio,
 			avatarUrl: data.avatarUrl,
-		});
+			}),
+		);
 
 		if (!response.success) {
 			throw new Error(response.error || "Failed to update profile");

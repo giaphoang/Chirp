@@ -1,4 +1,5 @@
 import type { IPostsService, PostResponse } from "@chirp/proto";
+import { withErrorEnvelope } from "../errors";
 import { validateSessionToken } from "../../middleware/auth";
 import {
 	createPost,
@@ -32,7 +33,8 @@ function toPostResponse(post: any): PostResponse {
 
 export const postsHandler: IPostsService = {
 	async createPost(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			const result = await createPost({
 				content: request.content,
@@ -43,13 +45,13 @@ export const postsHandler: IPostsService = {
 				success: true,
 				postId: result.postId,
 			};
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
 				postId: "",
-				error: error instanceof Error ? error.message : "Failed to create post",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async getPost(request) {
@@ -68,7 +70,8 @@ export const postsHandler: IPostsService = {
 	},
 
 	async updatePost(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			await updatePost({
 				postId: request.postId,
@@ -77,26 +80,27 @@ export const postsHandler: IPostsService = {
 			});
 
 			return { success: true };
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
-				error: error instanceof Error ? error.message : "Failed to update post",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async deletePost(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			await deletePost(request.postId, auth.userId);
 
 			return { success: true };
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
-				error: error instanceof Error ? error.message : "Failed to delete post",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async getPosts(request) {

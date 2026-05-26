@@ -193,17 +193,17 @@ describe("LikesHandler", () => {
 			expect(result.liked).toBe(false);
 		});
 
-		it("returns false for invalid token", async () => {
+		it("throws for invalid token", async () => {
 			vi.mocked(validateSessionToken).mockImplementation(() => {
 				throw new Error("Invalid token");
 			});
 
-			const result = await likesHandler.getPostLikeStatus({
-				sessionToken: "invalid-token",
-				postId: "post-456",
-			});
-
-			expect(result.liked).toBe(false);
+			await expect(
+				likesHandler.getPostLikeStatus({
+					sessionToken: "invalid-token",
+					postId: "post-456",
+				}),
+			).rejects.toThrow("Invalid token");
 		});
 	});
 
@@ -226,17 +226,17 @@ describe("LikesHandler", () => {
 			expect(getCommentLikeStatus).toHaveBeenCalledWith("comment-456", "user-123");
 		});
 
-		it("returns false for invalid token", async () => {
+		it("throws for invalid token", async () => {
 			vi.mocked(validateSessionToken).mockImplementation(() => {
 				throw new Error("Invalid token");
 			});
 
-			const result = await likesHandler.getCommentLikeStatus({
-				sessionToken: "invalid-token",
-				commentId: "comment-456",
-			});
-
-			expect(result.liked).toBe(false);
+			await expect(
+				likesHandler.getCommentLikeStatus({
+					sessionToken: "invalid-token",
+					commentId: "comment-456",
+				}),
+			).rejects.toThrow("Invalid token");
 		});
 	});
 });

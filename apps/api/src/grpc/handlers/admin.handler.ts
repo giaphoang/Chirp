@@ -4,6 +4,7 @@ import type {
 	IAdminService,
 	ReportResponse,
 } from "@chirp/proto";
+import { withErrorEnvelope } from "../errors";
 import { requireAdmin, validateSessionToken } from "../../middleware/auth";
 import {
 	banUser,
@@ -100,99 +101,105 @@ export const adminHandler: IAdminService = {
 	},
 
 	async banUser(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			requireAdmin(auth);
 
 			await banUser(request.userId, request.reason, auth.userId);
 
 			return { success: true };
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
-				error: error instanceof Error ? error.message : "Failed to ban user",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async unbanUser(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			requireAdmin(auth);
 
 			await unbanUser(request.userId, auth.userId);
 
 			return { success: true };
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
-				error: error instanceof Error ? error.message : "Failed to unban user",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async updateUserRole(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			requireAdmin(auth);
 
 			await updateUserRole(request.userId, request.role, auth.userId);
 
 			return { success: true };
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
-				error: error instanceof Error ? error.message : "Failed to update role",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async deleteUser(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			requireAdmin(auth);
 
 			await deleteUser(request.userId, auth.userId);
 
 			return { success: true };
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
-				error: error instanceof Error ? error.message : "Failed to delete user",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async deletePostAdmin(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			requireAdmin(auth);
 
 			await deletePostAdmin(request.postId, request.reason, auth.userId);
 
 			return { success: true };
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
-				error: error instanceof Error ? error.message : "Failed to delete post",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async deleteCommentAdmin(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			requireAdmin(auth);
 
 			await deleteCommentAdmin(request.commentId, request.reason, auth.userId);
 
 			return { success: true };
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
-				error: error instanceof Error ? error.message : "Failed to delete comment",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async listReports(request) {
@@ -222,19 +229,20 @@ export const adminHandler: IAdminService = {
 	},
 
 	async reviewReport(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			requireAdmin(auth);
 
 			await reviewReport(request.reportId, request.action, auth.userId, request.notes || undefined);
 
 			return { success: true };
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
-				error: error instanceof Error ? error.message : "Failed to review report",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async getDashboardStats(request) {

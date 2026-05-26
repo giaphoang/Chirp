@@ -1,4 +1,5 @@
 import type { ILikesService } from "@chirp/proto";
+import { withErrorEnvelope } from "../errors";
 import { validateSessionToken } from "../../middleware/auth";
 import {
 	getCommentLikeStatus,
@@ -9,7 +10,8 @@ import {
 
 export const likesHandler: ILikesService = {
 	async togglePostLike(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			const result = await togglePostLike(request.postId, auth.userId);
 
@@ -17,17 +19,18 @@ export const likesHandler: ILikesService = {
 				success: true,
 				liked: result.liked,
 			};
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
 				liked: false,
-				error: error instanceof Error ? error.message : "Failed to toggle like",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async toggleCommentLike(request) {
-		try {
+		return withErrorEnvelope(
+			async () => {
 			const auth = validateSessionToken(request.sessionToken);
 			const result = await toggleCommentLike(request.commentId, auth.userId);
 
@@ -35,34 +38,26 @@ export const likesHandler: ILikesService = {
 				success: true,
 				liked: result.liked,
 			};
-		} catch (error) {
-			return {
+			},
+			(error) => ({
 				success: false,
 				liked: false,
-				error: error instanceof Error ? error.message : "Failed to toggle like",
-			};
-		}
+				error: error.message,
+			}),
+		);
 	},
 
 	async getPostLikeStatus(request) {
-		try {
-			const auth = validateSessionToken(request.sessionToken);
-			const result = await getPostLikeStatus(request.postId, auth.userId);
+		const auth = validateSessionToken(request.sessionToken);
+		const result = await getPostLikeStatus(request.postId, auth.userId);
 
-			return { liked: result.liked };
-		} catch {
-			return { liked: false };
-		}
+		return { liked: result.liked };
 	},
 
 	async getCommentLikeStatus(request) {
-		try {
-			const auth = validateSessionToken(request.sessionToken);
-			const result = await getCommentLikeStatus(request.commentId, auth.userId);
+		const auth = validateSessionToken(request.sessionToken);
+		const result = await getCommentLikeStatus(request.commentId, auth.userId);
 
-			return { liked: result.liked };
-		} catch {
-			return { liked: false };
-		}
+		return { liked: result.liked };
 	},
 };

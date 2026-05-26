@@ -1,6 +1,7 @@
 import type { PostResponse } from "@chirp/proto";
 import { createServerFn } from "@tanstack/react-start";
 import {
+	executeUnaryCall,
 	fromProtoTimestamp,
 	getGrpcClient,
 	getGrpcSessionToken,
@@ -33,13 +34,15 @@ export const getHomeFeed = createServerFn()
 		const sessionToken = await requireGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.feed.getHomeFeed({
+		const { response } = await executeUnaryCall(
+			client.feed.getHomeFeed({
 			sessionToken,
 			pagination: {
 				limit: options?.limit || 20,
 				offset: options?.offset || 0,
 			},
-		});
+			}),
+		);
 
 		return response.posts.map(mapPostResponse);
 	});
@@ -50,13 +53,15 @@ export const getExploreFeed = createServerFn()
 		const sessionToken = await getGrpcSessionToken();
 		const client = getGrpcClient();
 
-		const { response } = await client.feed.getExploreFeed({
+		const { response } = await executeUnaryCall(
+			client.feed.getExploreFeed({
 			sessionToken: sessionToken || "",
 			pagination: {
 				limit: options?.limit || 20,
 				offset: options?.offset || 0,
 			},
-		});
+			}),
+		);
 
 		return response.posts.map(mapPostResponse);
 	});
